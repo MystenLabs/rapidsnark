@@ -4,6 +4,7 @@
 #include <pistache/router.h>
 #include <pistache/endpoint.h>
 #include <semaphore>
+#include <string>
 #include "singleprover.hpp"
 
 using namespace Pistache;

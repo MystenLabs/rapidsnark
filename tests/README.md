@@ -76,7 +76,7 @@ All scripts support environment variable configuration:
 ```bash
 # Use custom paths
 ZKEY_PATH=/path/to/custom.zkey \
-WITNESS_GRAPH_PATH=/path/to/custom.bin \
+WITNESS_BINARIES_PATH=/path/to/binaries \
 TEST_INPUT=/path/to/input.json \
 ./run_all_tests.sh
 
