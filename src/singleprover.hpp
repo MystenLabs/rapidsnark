@@ -20,19 +20,23 @@
  */
 class SingleProver {
 
+    // The zkLogin version of this prover, for the logs.
+    std::string version;
     std::vector<uint8_t> graphData;
     mpz_t altBbn128r;
     std::unique_ptr<Groth16::Prover<AltBn128::Engine> > prover;
     std::unique_ptr<ZKeyUtils::Header> zkHeader;
     std::unique_ptr<BinFileUtils::BinFile> zKey;
-    std::mutex mtx;
+    // All provers share one lock, so the server runs only one proof at a time.
+    static inline std::mutex mtx;
 
     std::unique_ptr<Groth16::Proof<AltBn128::Engine>> prove(AltBn128::FrElement *wtnsData);
 
 public:
-    SingleProver(std::string zkeyFilePath, std::string graphFilePath);
+    SingleProver(std::string zkeyFilePath, std::string graphFilePath, std::string version);
     ~SingleProver();
     json startProve(std::string input);
+    const std::string &getVersion() const { return version; }
 };
 
 #endif // SINGLEPROVER_H

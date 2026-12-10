@@ -76,9 +76,13 @@ All scripts support environment variable configuration:
 ```bash
 # Use custom paths
 ZKEY_PATH=/path/to/custom.zkey \
-WITNESS_BINARIES_PATH=/path/to/binaries \
+WITNESS_GRAPH_PATH=/path/to/custom.bin \
 TEST_INPUT=/path/to/input.json \
 ./run_all_tests.sh
+
+# Also load v2, then test /v2/input with a v2 input (test_basic.sh uses /input by default)
+ZKEY_V2_PATH=/path/to/v2.zkey WITNESS_GRAPH_V2_PATH=/path/to/v2.bin ./start_server.sh
+ROUTE=/v2/input TEST_INPUT=/path/to/v2-input.json ./test_basic.sh
 
 # Use different server port
 SERVER_PORT=9090 ./start_server.sh

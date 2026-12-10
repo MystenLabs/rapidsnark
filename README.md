@@ -95,7 +95,16 @@ Or use the server management scripts:
 ./tests/stop_server.sh
 ````
 
-Note 1: Compared to [iden3's rapidsnark server](https://github.com/iden3/rapidsnark), ours is simpler. Their server was designed to work with multiple zkeys, but ours only handles one. However, we found their code to be buggy in how it handles multiple simultaneous requests.
+The server serves the circuit of `ZKEY` and `WITNESS_GRAPH` at `POST /input`. For
+zkLogin, this is v1. To also serve zkLogin v2 at `POST /v2/input`, set `ZKEY_V2`
+and `WITNESS_GRAPH_V2` too. If only one of them is set, the server does not start.
+
+Both routes share one lock and one request limit:
+- Only one Groth16 proof runs at a time. Witness computations can run in parallel.
+- The server accepts at most 6 requests at a time, for both routes together. It
+  rejects more requests with HTTP 503.
+
+Note 1: Compared to [iden3's rapidsnark server](https://github.com/iden3/rapidsnark), ours is simpler. Their server was designed to work with multiple zkeys, but ours handles at most two (one per zkLogin version). However, we found their code to be buggy in how it handles multiple simultaneous requests.
 
 Note 2: Be careful when setting the log level, e.g., DEBUG logs could contain PII. The default is set to INFO.
 

@@ -10,7 +10,8 @@ extern "C" {
 #include "graph_witness.h"
 }
 
-SingleProver::SingleProver(std::string zkeyFilePath, std::string graphFilePath) {
+SingleProver::SingleProver(std::string zkeyFilePath, std::string graphFilePath, std::string _version)
+    : version(std::move(_version)) {
     LOG_INFO("SingleProver::SingleProver begin");
     auto t0 = std::chrono::steady_clock::now();
 
@@ -61,7 +62,7 @@ SingleProver::SingleProver(std::string zkeyFilePath, std::string graphFilePath) 
 
     auto t1 = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-    std::string output("SingleProver::SingleProver initialized from zkey and witness graph in " + std::to_string(duration) + "ms");
+    std::string output("SingleProver::SingleProver initialized from zkey and witness graph in " + std::to_string(duration) + "ms version=" + version);
     LOG_INFO(output);
 }
 
@@ -110,7 +111,7 @@ json SingleProver::startProve(std::string input)
     AltBn128::FrElement *wtnsData = (AltBn128::FrElement *)wtns->getSectionData(2);
     auto t1 = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-    std::string output("Witness generation finished in " + std::to_string(duration) + "ms");
+    std::string output("Witness generation finished in " + std::to_string(duration) + "ms version=" + version);
     LOG_INFO(output);
 
     return prove(wtnsData)->toJson();
@@ -124,7 +125,7 @@ std::unique_ptr<Groth16::Proof<AltBn128::Engine>> SingleProver::prove(AltBn128::
     auto t_lock1 = std::chrono::steady_clock::now();
 
     auto lock_wait_ms = std::chrono::duration_cast<std::chrono::milliseconds>(t_lock1 - t_lock0).count();
-    std::string log_msg = "SingleProver::prove mutex wait " + std::to_string(lock_wait_ms) + "ms";
+    std::string log_msg = "SingleProver::prove mutex wait " + std::to_string(lock_wait_ms) + "ms version=" + version;
     LOG_INFO(log_msg);
     LOG_INFO("SingleProver::prove begin");
 
@@ -132,7 +133,7 @@ std::unique_ptr<Groth16::Proof<AltBn128::Engine>> SingleProver::prove(AltBn128::
     auto proof = prover->prove(wtnsData);
     auto t2 = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
-    std::string output = "Proof generation finished in " + std::to_string(duration) + "ms";
+    std::string output = "Proof generation finished in " + std::to_string(duration) + "ms version=" + version;
     LOG_INFO(output);
     return proof;
 }
