@@ -7,7 +7,7 @@ rapid snark is a zkSnark proof generation written in C++ and intel assembly. Tha
 You should have installed gcc, cmake, libsodium, and gmp (development).
 
 The prover server also links against [circom-witnesscalc](https://github.com/iden3/circom-witnesscalc)
-for witness generation, which is built from the submodule under `depends/circom-witnesscalc`
+for the zkLogin v2 witness generation, which is built from the submodule under `depends/circom-witnesscalc`
 using `cargo`. Install Rust (https://rustup.rs) if you don't already have it.
 
 In ubuntu:
@@ -63,10 +63,34 @@ Note that the first two arguments are the input files whereas the last two corre
 
 ## Launch prover in server mode
 
-In server mode, the prover also computes the witness for each request using
-[circom-witnesscalc](https://github.com/iden3/circom-witnesscalc), which
-interprets a pre-built graph binary (`.bin`) instead of invoking a standalone
-C++ witness binary.
+In server mode, the prover also computes the witness for each request. One
+server can serve two zkLogin versions, and each version has its own zkey and
+its own witness generator:
+
+| Version | Route | Witness generator | Environment variables |
+|---|---|---|---|
+| v1 (required) | `POST /input` | the circom C++ witness binaries `zkLogin` and `zkLogin.dat` | `ZKEY`, `WITNESS_BINARIES` (the folder with the two files) |
+| v2 (optional) | `POST /v2/input` | a [circom-witnesscalc](https://github.com/iden3/circom-witnesscalc) graph binary (`.bin`) | `ZKEY_V2`, `WITNESS_GRAPH_V2` |
+
+If `ZKEY_V2` and `WITNESS_GRAPH_V2` are not set, the server does not serve
+`/v2/input`. If only one of them is set, the server does not start. `PORT` sets
+the port (default 8080).
+
+Both routes share one lock and one request limit:
+- Only one Groth16 proof runs at a time. Witness computations can run in parallel.
+- The server accepts at most 6 requests at a time, for both routes together. It
+  rejects more requests with HTTP 503.
+
+To make the v1 witness binaries for `circuit.circom`, compile the circuit to C++
+with [circom](https://docs.circom.io/getting-started/computing-the-witness/),
+then build them:
+
+````sh
+circom circuit.circom --c
+cd circuit_cpp && make
+````
+
+Rename the two outputs to `zkLogin` and `zkLogin.dat`.
 
 If your circuit's name is `circuit.circom`, generate the graph binary with:
 
@@ -76,11 +100,7 @@ build-circuit circuit.circom circuit.bin -l <libs>
 
 (`build-circuit` is shipped with circom-witnesscalc.)
 
-To launch the server, set two environment variables:
-1. `ZKEY`: Pointing to the zkey file
-2. `WITNESS_GRAPH`: Pointing to the circom-witnesscalc graph binary (`circuit.bin`)
-
-and run
+Then set the environment variables and run
 ````sh
 ./build/proverServer
 ````
@@ -95,7 +115,7 @@ Or use the server management scripts:
 ./tests/stop_server.sh
 ````
 
-Note 1: Compared to [iden3's rapidsnark server](https://github.com/iden3/rapidsnark), ours is simpler. Their server was designed to work with multiple zkeys, but ours only handles one. However, we found their code to be buggy in how it handles multiple simultaneous requests.
+Note 1: Compared to [iden3's rapidsnark server](https://github.com/iden3/rapidsnark), ours is simpler. Their server was designed to work with multiple zkeys, but ours handles at most two (one per zkLogin version). However, we found their code to be buggy in how it handles multiple simultaneous requests.
 
 Note 2: Be careful when setting the log level, e.g., DEBUG logs could contain PII. The default is set to INFO.
 

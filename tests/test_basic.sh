@@ -4,11 +4,13 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_INPUT="${TEST_INPUT:-$SCRIPT_DIR/tests/sampleZKPInputs.json}"
 SERVER_PORT="${SERVER_PORT:-8080}"
+# The route to test: /input (v1) or /v2/input (v2).
+ROUTE="${ROUTE:-/input}"
 
 echo "=== Basic Functionality Test ==="
 
 # Send test request
-response=$(curl -s -w "\n%{http_code}" -X POST http://localhost:$SERVER_PORT/input \
+response=$(curl -s -w "\n%{http_code}" -X POST http://localhost:$SERVER_PORT$ROUTE \
     -H "Content-Type: application/json" \
     -d @"$TEST_INPUT")
 

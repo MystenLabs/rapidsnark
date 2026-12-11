@@ -4,6 +4,7 @@
 #include <pistache/router.h>
 #include <pistache/endpoint.h>
 #include <semaphore>
+#include <string>
 #include "singleprover.hpp"
 
 using namespace Pistache;
@@ -35,14 +36,13 @@ public:
 class ProverAPI {
     SingleProver& prover;
 
-    // Limit concurrent proof requests to prevent DoS attacks
-    std::counting_semaphore<DEFAULT_MAX_CONCURRENT_REQUESTS> request_limit;
+    // Limit concurrent proof requests to prevent DoS attacks.
+    // All routes share one limit, as all provers share one lock.
+    static inline std::counting_semaphore<DEFAULT_MAX_CONCURRENT_REQUESTS> request_limit{DEFAULT_MAX_CONCURRENT_REQUESTS};
 
 public:
-    explicit ProverAPI(SingleProver& _prover,
-                      int max_concurrent_requests = DEFAULT_MAX_CONCURRENT_REQUESTS)
-        : prover(_prover),
-          request_limit(max_concurrent_requests) {}
+    explicit ProverAPI(SingleProver& _prover)
+        : prover(_prover) {}
 
     void postInput(const Rest::Request& request, Http::ResponseWriter response);
 };

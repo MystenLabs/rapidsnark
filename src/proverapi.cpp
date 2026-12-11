@@ -16,7 +16,7 @@ void ProverAPI::postInput(const Rest::Request& request, Http::ResponseWriter res
 
     // Try to acquire semaphore - reject immediately if at capacity
     if (!request_limit.try_acquire()) {
-        std::string log_msg_capacity = "Server at capacity, rejecting request id=" + std::to_string(id);
+        std::string log_msg_capacity = "Server at capacity, rejecting request id=" + std::to_string(id) + " version=" + prover.getVersion();
         LOG_INFO(log_msg_capacity);
         response.send(Http::Code::Service_Unavailable,
                      "Server at capacity, please retry later",
@@ -25,7 +25,7 @@ void ProverAPI::postInput(const Rest::Request& request, Http::ResponseWriter res
     }
 
     const int in_flight_now = in_flight.fetch_add(1, std::memory_order_relaxed) + 1;
-    std::string log_msg_accept = "Accepted request id=" + std::to_string(id) + " in_flight=" + std::to_string(in_flight_now);
+    std::string log_msg_accept = "Accepted request id=" + std::to_string(id) + " in_flight=" + std::to_string(in_flight_now) + " version=" + prover.getVersion();
     LOG_INFO(log_msg_accept);
 
     // Start timing the request
@@ -46,7 +46,8 @@ void ProverAPI::postInput(const Rest::Request& request, Http::ResponseWriter res
     } catch (const std::exception& e) {
         success = false;
         auto errString = e.what();
-        LOG_ERROR(errString);
+        std::string log_msg_error = "Request id=" + std::to_string(id) + " error: " + errString + " version=" + prover.getVersion();
+        LOG_ERROR(log_msg_error);
         response.send(Http::Code::Bad_Request, errString);
     }
 
@@ -60,7 +61,8 @@ void ProverAPI::postInput(const Rest::Request& request, Http::ResponseWriter res
     std::ostringstream oss;
     oss << "Request id=" << id << " " << (success ? "completed" : "failed")
         << " in " << duration << "ms"
-        << " in_flight=" << in_flight_after;
+        << " in_flight=" << in_flight_after
+        << " version=" << prover.getVersion();
     std::string log_msg = oss.str();
     LOG_INFO(log_msg);
 }
